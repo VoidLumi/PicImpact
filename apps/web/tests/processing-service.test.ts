@@ -19,10 +19,11 @@ it("serves managed thumbnails as AVIF and keeps the original available", async (
   const target = { ...storage(), stream: async (key: string) => key === "original.jpg"
     ? new Response("original", { headers: { "Content-Length": "8" } })
     : new Response(key) };
-  const source = { key: "original.jpg", mime: "image/jpeg", filename: "original.jpg", provider: "r2", location: "r2-location" };
+  const source = { key: "original.jpg", mime: "image/jpeg", filename: "original.jpg", provider: "r2", location: "r2-location",
+    revision: "source-revision", etag: "source-etag", size: 8, modified: "2026-12-01T00:00:00.000Z" };
   const repo = {
-    presentation: async () => [{
-      image: { id: "photo", show: 0 }, job: { status: "completed" },
+    presentation: async ([id]: string[]) => [{
+      image: { id, show: id === "photo" ? 0 : 1 }, job: { status: "completed" },
       source,
       thumbnail: { key: "thumbnail.avif", location: "r2-location", version: "version", width: 480 },
       gallery: { key: "gallery.avif", location: "r2-location", version: "gallery-version", width: 1536 },
@@ -47,7 +48,7 @@ it("serves managed thumbnails as AVIF and keeps the original available", async (
     preview_width: 480,
     gallery_url: galleryUrl,
     gallery_width: 1536,
-    url: "/api/media/photo/original",
+    url: "/api/media/photo/original/source-revision",
   }]);
   const gallery = await app.request(galleryUrl);
   expect(gallery.status).toBe(200);
@@ -59,6 +60,19 @@ it("serves managed thumbnails as AVIF and keeps the original available", async (
   const original = await app.request("/api/media/photo/original");
   expect(original.status).toBe(200);
   expect(original.headers.get("content-type")).toBe("image/jpeg");
+  expect(original.headers.get("cache-control")).toBe("private, no-store");
+  const originalUrl = "/api/media/photo/original/source-revision";
+  expect(await service.presentation(["photo"], true)).toMatchObject([{ url: originalUrl }]);
+  const cachedOriginal = await app.request(originalUrl);
+  expect(cachedOriginal.status).toBe(200);
+  expect(cachedOriginal.headers.get("cache-control")).toBe("public, max-age=0, s-maxage=60, must-revalidate");
+  expect(cachedOriginal.headers.get("etag")).toBe('"source-revision"');
+  expect(await app.request(originalUrl, { headers: { "If-None-Match": '"source-revision"' } })).toMatchObject({ status: 304 });
+  const staleVersion = await app.request("/api/media/photo/original/old-revision");
+  expect(staleVersion.status).toBe(404);
+  expect(staleVersion.headers.get("cache-control")).toBe("private, no-store");
+  const privateUrl = (await service.presentation(["private-photo"], false))[0].url!;
+  expect((await app.request(privateUrl)).headers.get("cache-control")).toBe("private, no-store");
   const download = await app.request("/api/public/download/photo");
   expect(download.status).toBe(200);
   expect(download.headers.get("content-length")).toBe("8");

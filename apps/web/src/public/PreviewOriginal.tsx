@@ -2,6 +2,7 @@ import { Show, createEffect, createSignal } from "solid-js";
 import { BlurhashImage } from "../components/BlurhashImage";
 import { readBlobWithProgress } from "../transfer-progress";
 import { PreviewProgress } from "./PreviewProgress";
+import { originalImageCache } from "./original-image-cache";
 
 export function PreviewOriginal(props: {
   source: string;
@@ -38,6 +39,17 @@ export function PreviewOriginal(props: {
   createEffect(() => props.source, (url) => {
     const controller = new AbortController();
     let objectUrl: string | undefined;
+    let cachedObjectUrl = false;
+
+    const cached = originalImageCache.get(url);
+    if (cached) {
+      setOriginal(cached);
+      return () => {
+        controller.abort();
+        originalImageCache.release(url);
+      };
+    }
+
     void (async () => {
       let response: Response;
       try {
@@ -52,8 +64,10 @@ export function PreviewOriginal(props: {
           if (!controller.signal.aborted) setProgress(value);
         });
         if (controller.signal.aborted) return;
-        objectUrl = URL.createObjectURL(blob);
-        setOriginal(objectUrl);
+        const stored = originalImageCache.store(url, blob);
+        objectUrl = stored.url;
+        cachedObjectUrl = stored.cached;
+        setOriginal(stored.url);
       } catch {
         if (!controller.signal.aborted) originalFailed();
       }
@@ -61,7 +75,8 @@ export function PreviewOriginal(props: {
 
     return () => {
       controller.abort();
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      if (cachedObjectUrl) originalImageCache.release(url);
+      else if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   });
 

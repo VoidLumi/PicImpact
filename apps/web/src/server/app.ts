@@ -300,8 +300,10 @@ export function createApp(options: {
     app.get("/api/public/processing", status(true));
 
     const media = async (c: Context) => {
-      const notFound = () => c.json(jsonError("Object not found", 404), 404);
-      c.header("Cache-Control", "private, no-store");
+      const notFound = () => {
+        c.header("Cache-Control", "private, no-store");
+        return c.json(jsonError("Object not found", 404), 404);
+      };
       const id = c.req.param("id")!;
       const kind = c.req.param("kind");
       const version = c.req.param("version");
@@ -312,16 +314,19 @@ export function createApp(options: {
       const { source } = row;
       const videoOnly = classifyUpload(source.filename, source.mime) === "video";
       const isDerivative = kind === "thumbnail" || kind === "gallery";
+      const isOriginal = kind === "original";
       const derivative = isDerivative ? row[kind] : null;
       if (isDerivative && (!derivative?.key || !derivative.location || version !== derivative.version)) return notFound();
-      if (!isDerivative && version) return notFound();
+      if (isOriginal && version && version !== source.revision) return notFound();
+      if (!isDerivative && !isOriginal && version) return notFound();
       const key = isDerivative ? derivative?.key : kind === "video" ? source.videoKey ?? (videoOnly ? source.key : null)
         : kind === "original" && !videoOnly ? source.key : null;
       if (!key) return notFound();
       const storage = await processing.locate(source.provider, derivative?.location ?? source.location);
-      const etag = isDerivative ? `"${version}"` : undefined;
+      const etag = isDerivative || (isOriginal && version) ? `"${version}"` : undefined;
       const headers = new Headers({
-        "Cache-Control": publicPhoto && isDerivative ? "private, no-cache" : "private, no-store",
+        "Cache-Control": publicPhoto && isOriginal && version ? "public, max-age=0, s-maxage=60, must-revalidate"
+          : publicPhoto && isDerivative ? "private, no-cache" : "private, no-store",
         "X-Content-Type-Options": "nosniff",
         "Content-Type": derivative?.key ? uploadPreviewType(derivative.key)
           : kind === "video" ? source.videoMime ?? source.mime : source.mime,

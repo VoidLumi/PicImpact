@@ -173,7 +173,7 @@ export class ProcessingService {
     const rows = await this.repo.presentation(ids, publicOnly);
     return rows.map(({ image, job, thumbnail, gallery, source }) => {
       const videoOnly = !job && classifyUpload(source.filename, source.mime) === "video";
-      const originalUrl = videoOnly ? null : mediaUrl(image.id, "original");
+      const originalUrl = videoOnly ? null : mediaUrl(image.id, "original", source.revision);
       const previewUrl = thumbnail
         ? mediaUrl(image.id, "thumbnail", thumbnail.version)
         : image.preview_url ?? (image.url || !job || job.status === "failed" || job.status === "cancelled" ? originalUrl : null);
