@@ -1043,7 +1043,7 @@ function InspectorBody(props: InspectorBodyProps) {
               {(row) => (
                 <tr>
                   <td class={`${exifCellCls} text-muted-foreground`}>{row.label}</td>
-                  <td class={exifCellCls}>{row.value}</td>
+                  <td class={`${exifCellCls} font-mono`}>{row.value}</td>
                 </tr>
               )}
             </For>

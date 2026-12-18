@@ -374,7 +374,7 @@ function PopupCard(props: { photo: PublicImage; onClose: () => void }) {
   );
 
   return (
-    <div class="gallery-map-popup w-72 overflow-hidden text-gallery-ink">
+      <div class="gallery-map-popup w-72 overflow-hidden text-gallery-ink">
       <div class="relative aspect-[16/10] w-full overflow-hidden">
         <Show when={source()}>
           {(src) => (

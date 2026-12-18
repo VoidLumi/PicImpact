@@ -355,7 +355,7 @@ function MasonryPhoto(props: { photo: PublicImage; priority: boolean }) {
           <div class="mt-2 grid grid-cols-2 gap-1.5" aria-hidden="true">
             <For each={exif()}>
               {(value) => (
-                <span class="truncate rounded-lg bg-white/15 px-2 py-1 text-xs text-white/90 backdrop-blur-xl">
+                <span class="truncate rounded-lg bg-white/15 px-2 py-1 font-mono text-xs text-white/90 backdrop-blur-xl">
                   {value}
                 </span>
               )}

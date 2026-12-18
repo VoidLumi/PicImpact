@@ -808,7 +808,7 @@ export function UploadView(props: {
                   {(entry) => (
                     <div class="flex justify-between gap-3">
                       <dt class="flex-none text-muted-foreground">{entry.label}</dt>
-                      <dd class="m-0 text-right text-foreground [overflow-wrap:anywhere]">
+                      <dd class="m-0 font-mono text-right text-foreground [overflow-wrap:anywhere]">
                         {entry.value}
                       </dd>
                     </div>

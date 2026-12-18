@@ -546,7 +546,7 @@ function FactGroup(props: { title: string; rows: Array<Array<string | null | und
     <section>
       <h2 class="preview-section-title">{props.title}</h2>
       <dl class={props.compact ? "preview-params" : "preview-fact-rows"}>
-        <For each={rows()}>{([label, value]) => <div><dt>{label}</dt><dd>{value}</dd></div>}</For>
+        <For each={rows()}>{([label, value]) => <div><dt>{label}</dt><dd class="font-mono">{value}</dd></div>}</For>
       </dl>
     </section>
   </Show>;
