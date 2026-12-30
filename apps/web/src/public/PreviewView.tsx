@@ -7,7 +7,7 @@ import { albumHref, exifField, formatExifDateTime, labelsOf } from "../admin/sha
 import { BlurhashImage } from "../components/BlurhashImage";
 import { IconButton, IconTooltip } from "../components/IconTooltip";
 import { mergeProcessing, photoProcessingLabel, useProcessingPolling } from "../media-client";
-import { closePreview, navigate } from "../router";
+import { closePreview, getPreviewOrigin, navigate } from "../router";
 import { readBlobWithProgress } from "../transfer-progress";
 import type { PublicImage, PublicImageDetail, PublicImagePage } from "../types";
 import { PreviewAnalysis } from "./PreviewAnalysis";
@@ -107,11 +107,13 @@ export function PublicPreview(props: {
   const [visiblePhoto, setVisiblePhoto] = createSignal<PublicImage>();
   const [outgoingPhoto, setOutgoingPhoto] = createSignal<PublicImage>();
   const [visibleAspect, setVisibleAspect] = createSignal<string>();
+  const [previewElement, setPreviewElement] = createSignal<HTMLElement>();
   const [downloadProgress, setDownloadProgress] = createSignal<number | null>();
   let start: { x: number; y: number } | undefined;
   let fade: Animation | undefined;
   let revealAfterFade: (() => void) | undefined;
   let disposed = false;
+  let morphAnimation: Animation | undefined;
   onCleanup(() => { disposed = true; fade?.cancel(); });
 
   const startDownload = async (item: PublicImage) => {
@@ -195,7 +197,33 @@ export function PublicPreview(props: {
       if (!disposed && props.id === id) move(loaded);
     });
   };
-  const close = () => closePreview(props.closeHref ?? albumHref(photo()?.album_value ?? "/"));
+  const close = () => {
+    const origin = getPreviewOrigin(props.id);
+    const overlay = previewElement();
+    const media = overlay?.querySelector<HTMLElement>(".preview-slide[data-phase='visible'] .preview-media");
+    if (!origin || !overlay || !media || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      closePreview(props.closeHref ?? albumHref(photo()?.album_value ?? "/"));
+      return;
+    }
+    morphAnimation?.cancel();
+    const from = media.getBoundingClientRect();
+    const to = origin.element.getBoundingClientRect();
+    const clone = media.cloneNode(true) as HTMLElement;
+    clone.style.cssText += `;position:fixed;z-index:100;left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px;margin:0;object-fit:contain;pointer-events:none;`;
+    document.body.appendChild(clone);
+    media.style.visibility = "hidden";
+    overlay.style.background = "transparent";
+    const layout = overlay.querySelector<HTMLElement>(".preview-layout");
+    const layoutFade = layout?.animate([{ opacity: 1 }, { opacity: 0 }],
+      { duration: 320, easing: "ease-out", fill: "forwards" });
+    morphAnimation = clone.animate([{ left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px` },
+      { left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px`, height: `${to.height}px` }],
+      { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" });
+    morphAnimation.onfinish = () => {
+      clone.remove();
+      closePreview(props.closeHref ?? albumHref(photo()?.album_value ?? "/"));
+    };
+  };
   const video = () => photoVideo(current());
   const still = () => photoStill(current());
   const original = () => photoOriginal(current());
@@ -238,6 +266,18 @@ export function PublicPreview(props: {
     return () => controller.abort();
   });
 
+  createEffect(previewElement, (overlay) => {
+    if (!overlay) return;
+    const origin = getPreviewOrigin(props.id);
+    if (!origin || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rect = origin.rect;
+    const start = `translate(${rect.left}px, ${rect.top}px) scale(${rect.width / window.innerWidth}, ${rect.height / window.innerHeight})`;
+    morphAnimation = overlay.animate([{ transform: start }, { transform: "none" }],
+      { duration: 520, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "both" });
+    morphAnimation.onfinish = () => { morphAnimation = undefined; };
+    return () => { morphAnimation?.cancel(); morphAnimation = undefined; };
+  });
+
   createEffect(() => [strip(), detail(), props.id] as const, ([element]) => {
     if (!element) return;
     const frame = requestAnimationFrame(() => {
@@ -267,7 +307,7 @@ export function PublicPreview(props: {
   });
 
   return (
-    <main class={`photo-preview${props.album === undefined ? "" : " preview-overlay"}`} aria-label="照片预览">
+    <main ref={setPreviewElement} class={`photo-preview${props.album === undefined ? "" : " preview-overlay"}`} aria-label="照片预览">
       <div class="preview-layout">
         <div class="preview-toolbar">
           <div class="preview-actions" role="group" aria-label="照片操作">

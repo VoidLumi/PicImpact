@@ -27,7 +27,7 @@
   line-height: 1.5;
 }
 
-.public-shell:has(> .photo-preview) {
+.public-shell:has(> .photo-preview:not(.preview-overlay)) {
   padding-top: 0;
 }
 

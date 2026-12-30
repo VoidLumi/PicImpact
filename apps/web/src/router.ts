@@ -40,6 +40,13 @@ const [route, setRoute] = createSignal<Route>(
     : routeFromPath(window.location.pathname, window.location.search),
 );
 
+type PreviewOrigin = { id: string; element: HTMLImageElement; rect: DOMRect };
+let previewOrigin: PreviewOrigin | undefined;
+
+export function getPreviewOrigin(id: string) {
+  return previewOrigin?.id === id && previewOrigin.element.isConnected ? previewOrigin : undefined;
+}
+
 export { route };
 
 /**
@@ -147,6 +154,13 @@ export function installRouter() {
       return;
     }
     if (url.origin !== window.location.origin) return;
+    const destination = routeFromPath(url.pathname);
+    if (destination.kind === "preview" && route().kind !== "preview") {
+      const image = anchor.querySelector<HTMLImageElement>("img");
+      if (image) previewOrigin = { id: destination.id, element: image, rect: image.getBoundingClientRect() };
+    } else if (route().kind !== "preview") {
+      previewOrigin = undefined;
+    }
     if (route().kind === "admin" || routeFromPath(url.pathname).kind === "admin") return;
     event.preventDefault();
     navigate(url.pathname + url.search);
