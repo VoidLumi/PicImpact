@@ -266,7 +266,7 @@ function App() {
     <>
       <Show when={!adminRoute()} fallback={<AdminApp />}>
         <div class="public-shell">
-          <Show when={!previewRoute()}>
+          <Show when={!previewRoute() || galleryRoute()}>
             <PublicNav singleColumn={singleColumn()} mapDock={Boolean(mapRoute())} onToggleLayout={isPhotoGallery() ? toggleHomeLayout : undefined} />
           </Show>
           <Show when={homeRoute()}>
