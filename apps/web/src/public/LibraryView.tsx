@@ -40,7 +40,7 @@ function LibraryFolder(props: { item: LibraryGroup; dimension: LibraryDimension;
   const count = () => countFormat.format(props.item.count);
 
   return (
-    <a class="library-group" href={libraryHref(props.dimension, props.item.value)}
+    <a class="library-group max-[47.5rem]:w-full focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-(--library-accent)" href={libraryHref(props.dimension, props.item.value)}
       aria-label={`${props.item.label}，${count()} 张`} data-tone={props.index % 5}>
       <div class="library-cover" aria-hidden="true">
         <FolderShape />
@@ -70,13 +70,13 @@ function LibrarySection(props: { dimension: LibraryDimension; groups: LibraryGro
   const headingId = `library-${props.dimension}`;
 
   return (
-    <section class="library-section" aria-labelledby={headingId}>
-      <div class="library-section-heading">
-        <h2 id={headingId}><Icon size={17} aria-hidden="true" />{label}</h2>
-        <span class="library-count">{countFormat.format(props.groups.length)} 组</span>
+    <section class="border-t border-gallery-border pt-4 pb-[1.65rem] max-[47.5rem]:pb-[1.45rem]" aria-labelledby={headingId}>
+      <div class="mb-[0.8rem] flex items-center justify-between gap-4">
+        <h2 id={headingId} class="flex items-center gap-2 text-base font-[650] [overflow-wrap:anywhere]"><Icon class="flex-none text-gallery-muted" size={17} aria-hidden="true" />{label}</h2>
+        <span class="whitespace-nowrap text-[0.8125rem] tabular-nums text-gallery-muted">{countFormat.format(props.groups.length)} 组</span>
       </div>
-      <Show when={props.groups.length > 0} fallback={<p class="library-section-empty">暂无{label}分组</p>}>
-        <ul class="library-grid">
+      <Show when={props.groups.length > 0} fallback={<p class="py-[0.15rem] text-sm text-gallery-muted">暂无{label}分组</p>}>
+        <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,143px),143px))] gap-x-3 gap-y-7 max-[47.5rem]:grid-cols-2 max-[47.5rem]:gap-x-[clamp(0.75rem,4vw,1.25rem)] max-[47.5rem]:gap-y-5">
           <For each={props.groups}>
             {(item, index) => <li><LibraryFolder item={item} dimension={props.dimension} index={index()} /></li>}
           </For>
@@ -111,20 +111,20 @@ export function PublicLibrary(props: { dimension: LibraryDimension; value?: stri
   return (
     <>
       <Show when={!props.value}>
-        <div class="library-index">
-          <header class="library-header">
+        <div class="library-index mx-auto w-[min(80%,78rem)] [--library-accent:#9d3d29] lg:w-3/4 max-[54rem]:w-[calc(100%-2rem)] max-[47.5rem]:max-w-[36rem]">
+          <header class="pt-11 max-[54rem]:pt-[1.6rem]">
             <h1 class="sr-only">照片档案</h1>
-            <p>按拍摄时间、器材或主题浏览照片。</p>
+            <p class="m-0 pb-7 text-sm text-gallery-muted max-[54rem]:pb-[1.3rem]">按拍摄时间、器材或主题浏览照片。</p>
           </header>
-          <main id="main-content" class="library-body" aria-busy={!overview() && !failed() ? "true" : undefined}>
+          <main id="main-content" class="pb-12" aria-busy={!overview() && !failed() ? "true" : undefined}>
             <Show when={!failed()} fallback={
-              <div class="library-message" role="status">
+              <div class="flex min-h-40 items-center justify-center gap-3 border-b border-gallery-border text-gallery-muted" role="status">
                 <p>档案加载失败</p>
                 <Button class="action-outline" onClick={() => setAttempt((current) => current + 1)}>重试</Button>
               </div>
             }>
               <Show when={overview()} fallback={
-                <div class="library-grid" aria-hidden="true">
+                <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,143px),143px))] gap-x-3 gap-y-7 max-[47.5rem]:grid-cols-2 max-[47.5rem]:gap-x-[clamp(0.75rem,4vw,1.25rem)] max-[47.5rem]:gap-y-5" aria-hidden="true">
                   <For each={[0, 1, 2, 3]}>
                     {() => <div class="library-cover library-skeleton"><FolderShape /></div>}
                   </For>

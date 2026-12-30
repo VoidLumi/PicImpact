@@ -3,82 +3,6 @@
   color: var(--gallery-primary);
 }
 
-.library-index {
-  --library-accent: #9d3d29;
-  width: min(80%, 78rem);
-  margin-inline: auto;
-}
-
-.library-header {
-  padding-top: 2.75rem;
-}
-
-.library-header p {
-  margin: 0;
-  padding-bottom: 1.75rem;
-  color: var(--gallery-muted);
-  font-size: 0.875rem;
-}
-
-.library-index a:focus-visible {
-  outline: 2px solid var(--library-accent);
-  outline-offset: 3px;
-}
-
-.library-body {
-  padding-bottom: 3rem;
-}
-
-.library-section {
-  padding: 1rem 0 1.65rem;
-  border-top: 1px solid var(--gallery-border);
-}
-
-.library-section-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 0.8rem;
-}
-
-.library-section-heading h2 {
-  font-size: 1.125rem;
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
-
-.library-section h2 {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 1rem;
-}
-
-.library-section h2 svg {
-  flex: none;
-  color: var(--gallery-muted);
-}
-
-.library-section-empty {
-  padding-block: 0.15rem;
-  color: var(--gallery-muted);
-  font-size: 0.875rem;
-}
-
-.library-count {
-  color: var(--gallery-muted);
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.library-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 143px), 143px));
-  gap: 1.75rem 12px;
-}
-
 .library-group {
   --folder-fill: oklch(0.94 0.07 61);
   --folder-stroke: oklch(0.87 0.049 61);
@@ -315,36 +239,6 @@
   color: var(--library-accent);
 }
 
-.library-message {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  min-height: 10rem;
-  border-bottom: 1px solid var(--gallery-border);
-  color: var(--gallery-muted);
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .library-skeleton { animation: var(--animate-pulse); }
-}
-
-@media (min-width: 64rem) {
-  .library-index { width: 75%; }
-}
-
-@media (max-width: 54rem) {
-  .library-index { width: calc(100% - 2rem); }
-  .library-header { padding-top: 1.6rem; }
-  .library-header p { padding-bottom: 1.3rem; }
-}
-
-@media (max-width: 47.5rem) {
-  .library-index { max-width: 36rem; }
-  .library-section { padding-bottom: 1.45rem; }
-  .library-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.25rem clamp(0.75rem, 4vw, 1.25rem);
-  }
-  .library-group { width: 100%; }
 }
