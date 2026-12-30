@@ -215,6 +215,14 @@ that storage or CDN to allow anonymous CORS reads from your PicImpact site.
 Without CORS, the photo still displays and fullscreen zoom uses the browser's
 image renderer instead of WebGL, but pixel analysis is unavailable.
 
+In Safari, a large original can fire `load` before its pixels are available.
+The preview stays visible until `image.decode()` resolves. The viewer then
+reveals the original and passes the same image element to the histogram.
+To check this in Safari, open a large same-origin progressive JPEG or HEIC
+with a thumbnail in a fresh tab. The image should sharpen without a blank
+frame, and the histogram should appear on the first visit. Switch photos
+during decoding and check that the histogram matches the last selection.
+
 ### Task center
 
 In **图片管理 → 批量操作**, select photos and use **处理图片** to submit

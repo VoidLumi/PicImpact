@@ -74,9 +74,11 @@
 
 .preview-navigation { z-index: 2; pointer-events: none; }
 
-.preview-original-base[data-ready] {
-  visibility: hidden;
-  transition: visibility 0s var(--image-load-duration);
+.preview-original { background: var(--gallery-bg); }
+.preview-original:not([data-ready]) { opacity: 0; pointer-events: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .preview-original[data-fade] { transition: opacity var(--image-load-duration) ease-out; }
 }
 
 .preview-image-placeholder {
