@@ -22,7 +22,7 @@
 .preview-zoom-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; padding: 4px 12px; }
 .preview-zoom-bar [data-slot="dialog-title"] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; font-size: 0.875rem; }
 .preview-zoom-controls { display: flex; align-items: center; gap: 6px; flex: none; font-variant-numeric: tabular-nums; }
-.preview-zoom-controls button { position: static; min-width: 40px; min-height: 40px; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
+.preview-zoom-controls button { min-width: 40px; min-height: 40px; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
 .preview-zoom-controls button:hover { background: #ffffff20; }
 .preview-zoom-controls button:focus-visible { outline-color: white; }
 .preview-zoom-stage { position: relative; display: grid; place-items: center; min-height: 0; overflow: hidden; touch-action: none; user-select: none; cursor: grab; }
