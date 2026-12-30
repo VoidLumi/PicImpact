@@ -195,13 +195,13 @@ export default function Home({ loaderData: { lang } }: Route.ComponentProps) {
             alt=""
             fetchPriority="high"
           />
-          <p className="picimpact-photo-credit">
+          <p className="absolute right-4 bottom-4 z-1 m-0 text-xs leading-5 text-white/90 [text-shadow:0_1px_4px_rgb(0_0_0_/_85%)]">
             {text.photo}: {" "}
-            <a href="https://unsplash.com/photos/aerial-view-of-cliffs-and-ocean-JSv9uK-9ZUg">
+            <a className="[text-underline-offset:0.2em] hover:underline" href="https://unsplash.com/photos/aerial-view-of-cliffs-and-ocean-JSv9uK-9ZUg">
               Thomas Marban / Unsplash
             </a>
           </p>
-          <div className="picimpact-shell relative py-20 sm:py-24">
+          <div className="mx-auto w-[min(100%-3rem,72rem)] relative py-20 sm:py-24">
             <h1
               id="picimpact-title"
               className="text-5xl leading-none font-bold sm:text-7xl lg:text-8xl"
@@ -216,14 +216,14 @@ export default function Home({ loaderData: { lang } }: Route.ComponentProps) {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <a
-                className="picimpact-cta bg-emerald-200 text-emerald-950 hover:bg-emerald-100"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold text-emerald-950 bg-emerald-200 hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-white"
                 href="#deploy"
               >
                 {text.deploy}
                 <ArrowDown className="size-4" aria-hidden="true" />
               </a>
               <Link
-                className="picimpact-cta border border-white/60 bg-black/25 text-white hover:bg-black/45"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-white/60 bg-black/25 px-4 py-2 text-sm font-semibold text-white hover:bg-black/45 focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-white"
                 to={docsUrl}
               >
                 <BookOpen className="size-4" aria-hidden="true" />
@@ -235,22 +235,22 @@ export default function Home({ loaderData: { lang } }: Route.ComponentProps) {
 
         <section
           id="deploy"
-          className="picimpact-shell scroll-mt-20 py-10 sm:py-12"
+          className="mx-auto w-[min(100%-3rem,72rem)] scroll-mt-20 py-10 sm:py-12"
           aria-labelledby="deployment-title"
         >
           <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
             <h2 id="deployment-title" className="text-2xl font-semibold sm:text-3xl">
               {text.deployment}
             </h2>
-            <Link to={getDocsUrl(["deployment"], lang)} className="picimpact-text-link">
+            <Link to={getDocsUrl(["deployment"], lang)} className="inline-flex items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline">
               {text.deploymentOverview} <ArrowRight className="size-3.5" aria-hidden="true" />
             </Link>
           </div>
-          <ul className="grid gap-3 md:grid-cols-3">
+            <ul className="grid gap-3 md:grid-cols-3">
             {deploymentGuides.map(({ slug, title, description, color, icon: Icon }) => (
               <li key={slug}>
                 <Link
-                  className="picimpact-guide rounded-lg border border-fd-border p-5"
+                  className="block h-full rounded-lg border border-fd-border p-5 hover:bg-fd-accent focus-visible:bg-fd-accent"
                   to={getDocsUrl([slug], lang)}
                 >
                   <Icon className={`mb-4 size-5 ${color}`} aria-hidden="true" />
@@ -274,12 +274,12 @@ export default function Home({ loaderData: { lang } }: Route.ComponentProps) {
           className="border-y border-fd-border bg-fd-muted/40"
           aria-labelledby="features-title"
         >
-          <div className="picimpact-shell py-10 sm:py-12">
+          <div className="mx-auto w-[min(100%-3rem,72rem)] py-10 sm:py-12">
             <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
               <h2 id="features-title" className="text-2xl font-semibold sm:text-3xl">
                 {text.features}
               </h2>
-              <Link to={getDocsUrl(["modules"], lang)} className="picimpact-text-link">
+              <Link to={getDocsUrl(["modules"], lang)} className="inline-flex items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline">
                 {text.modules} <ArrowRight className="size-3.5" aria-hidden="true" />
               </Link>
             </div>
@@ -287,7 +287,7 @@ export default function Home({ loaderData: { lang } }: Route.ComponentProps) {
               {featureGuides.map(({ slug, title, description, icon: Icon }) => (
                 <li key={slug} className="border-t border-fd-border">
                   <Link
-                    className="picimpact-guide rounded-sm px-2 py-4"
+                    className="block h-full rounded-sm px-2 py-4 hover:bg-fd-accent focus-visible:bg-fd-accent"
                     to={getDocsUrl([slug], lang)}
                   >
                     <h3 className="flex items-center gap-2 text-sm font-semibold">
@@ -304,15 +304,15 @@ export default function Home({ loaderData: { lang } }: Route.ComponentProps) {
                 </li>
               ))}
             </ul>
-            <Link to={getDocsUrl(["gallery"], lang)} className="picimpact-text-link mt-5">
+            <Link to={getDocsUrl(["gallery"], lang)} className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline">
               {text.gallery} <ArrowRight className="size-3.5" aria-hidden="true" />
             </Link>
           </div>
         </section>
       </div>
 
-      <footer className="picimpact-shell flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-6 text-sm text-fd-muted-foreground">
-        <a href={repositoryUrl} className="picimpact-text-link">
+      <footer className="mx-auto flex w-[min(100%-3rem,72rem)] flex-wrap items-center justify-between gap-x-6 gap-y-2 py-6 text-sm text-fd-muted-foreground">
+        <a href={repositoryUrl} className="inline-flex items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline">
           GitHub
         </a>
       </footer>
