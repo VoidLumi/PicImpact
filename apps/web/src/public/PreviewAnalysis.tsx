@@ -1,5 +1,6 @@
 import { For, Show, createEffect, createSignal } from "solid-js";
 import { analyzePhoto, loadPhotoImage } from "./photo-analysis";
+import type { DisplayedImage } from "./PreviewOriginal";
 
 type Result = NonNullable<ReturnType<typeof analyzePhoto>>;
 const cache = new Map<string, Result>();
@@ -7,14 +8,15 @@ const channelColors = ["#ff6961", "#34c759", "#409cff", "#e7e7e7"];
 const toneFields = [["tone", "影调"], ["brightness", "亮度"], ["contrast", "对比度"], ["shadows", "暗部"], ["highlights", "高光"]] as const;
 const histogramGrid = "M0 25H127 M0 50H127 M0 75H127 M31.75 0V100 M63.5 0V100 M95.25 0V100";
 
-export function PreviewAnalysis(props: { source: string | null; mediaError: boolean }) {
+export function PreviewAnalysis(props: { displayed?: DisplayedImage; mediaError: boolean }) {
   const [result, setResult] = createSignal<{ source: string; data?: Result; crossOrigin?: boolean }>();
-  const current = () => result()?.source === props.source ? result() : undefined;
+  const current = () => result()?.source === props.displayed?.source ? result() : undefined;
   const unavailable = () => props.mediaError || Boolean(current() && !current()?.data);
   const pending = () => !current() && !props.mediaError;
 
-  createEffect(() => props.source, (source) => {
-    if (!source) return;
+  createEffect(() => props.displayed, (displayed) => {
+    if (!displayed) return;
+    const { source } = displayed;
     const cached = cache.get(source);
     if (cached) {
       cache.delete(source);
@@ -23,10 +25,17 @@ export function PreviewAnalysis(props: { source: string | null; mediaError: bool
       return;
     }
     const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
+    const crossOrigin = new URL(source, location.href).origin !== location.origin;
+    const sample = async () => {
       try {
-        const image = await loadPhotoImage(source, controller.signal);
+        // 同源原图已在显示前解码。外链需用匿名 CORS 加载，回退图则可能只触发了 load。
+        const image = crossOrigin ? await loadPhotoImage(source, controller.signal) : displayed.image;
+        if (crossOrigin || !displayed.original) await image.decode();
         if (controller.signal.aborted) return;
+        if (image.currentSrc !== source) {
+          setResult({ source });
+          return;
+        }
         const canvas = document.createElement("canvas");
         const scale = Math.min(1, 300 / Math.max(image.naturalWidth, image.naturalHeight));
         canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
@@ -41,10 +50,15 @@ export function PreviewAnalysis(props: { source: string | null; mediaError: bool
         }
         setResult({ source, data: data ?? undefined });
       } catch {
-        if (!controller.signal.aborted) setResult({ source, crossOrigin: new URL(source, location.href).origin !== location.origin });
+        if (!controller.signal.aborted) setResult({ source, crossOrigin });
       }
-    }, 200);
-    return () => { clearTimeout(timer); controller.abort(); };
+    };
+
+    // 先让浏览器绘制一帧，再做可能阻塞主线程的 Canvas 读取。
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(sample);
+    });
+    return () => { cancelAnimationFrame(frame); controller.abort(); };
   });
 
   const paths = () => {
@@ -81,7 +95,7 @@ export function PreviewAnalysis(props: { source: string | null; mediaError: bool
               <svg class="preview-histogram-skeleton" viewBox="0 0 127 100" preserveAspectRatio="none" aria-hidden="true">
                 <path d={histogramGrid} stroke="#ffffff14" stroke-width=".5" />
               </svg>
-              <span class="preview-histogram-status">{props.source ? "正在分析…" : "等待图像加载…"}</span>
+              <span class="preview-histogram-status">{props.displayed ? "正在分析…" : "等待图像加载…"}</span>
             </>
             : <span>直方图不可用</span>}>
             <svg viewBox="0 0 127 100" preserveAspectRatio="none" role="img" aria-label="从左到右为暗部至高光，显示 RGB 和亮度分布">

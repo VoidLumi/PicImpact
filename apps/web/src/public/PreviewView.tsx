@@ -11,7 +11,7 @@ import { closePreview, getPreviewOrigin, navigate } from "../router";
 import { readBlobWithProgress } from "../transfer-progress";
 import type { PublicImage, PublicImageDetail, PublicImagePage } from "../types";
 import { PreviewAnalysis } from "./PreviewAnalysis";
-import { PreviewOriginal } from "./PreviewOriginal";
+import { PreviewOriginal, type DisplayedImage } from "./PreviewOriginal";
 import { PreviewProgress } from "./PreviewProgress";
 import { PreviewInfoPopover } from "./PreviewInfoPopover";
 import { PreviewZoom } from "./PreviewZoom";
@@ -103,7 +103,7 @@ export function PublicPreview(props: {
   const [strip, setStrip] = createSignal<HTMLDivElement>();
   const [closeButton, setCloseButton] = createSignal<HTMLButtonElement>();
   const [mediaError, setMediaError] = createSignal(false);
-  const [displayed, setDisplayed] = createSignal<{ id: string; source: string; original?: string }>();
+  const [displayed, setDisplayed] = createSignal<DisplayedImage & { id: string }>();
   const [visiblePhoto, setVisiblePhoto] = createSignal<PublicImage>();
   const [outgoingPhoto, setOutgoingPhoto] = createSignal<PublicImage>();
   const [visibleAspect, setVisibleAspect] = createSignal<string>();
@@ -231,9 +231,9 @@ export function PublicPreview(props: {
     const loaded = displayed();
     return loaded?.id === props.id && loaded.original === original() ? loaded.source : original();
   };
-  const analysisSource = () => {
+  const analysisImage = () => {
     const loaded = displayed();
-    return loaded && loaded.id === props.id && current() ? loaded.source : null;
+    return loaded?.id === props.id && current() ? loaded : undefined;
   };
 
   useProcessingPolling(() => !galleryDetail() && current() ? [current()!] : [], true, (patches) => {
@@ -369,8 +369,8 @@ export function PublicPreview(props: {
                   phase={visiblePhoto()?.id === item().id ? "visible" : outgoingPhoto()?.id === item().id ? "outgoing" : visiblePhoto() ? "pending" : "initial"}
                   onReady={showFrame}
                   onMediaError={(value) => { if (props.id === item().id) setMediaError(value); }}
-                  onDisplayed={(source, original) => {
-                    if (props.id === item().id) setDisplayed(source ? { id: item().id, source, original } : undefined);
+                  onDisplayed={(loaded) => {
+                    if (props.id === item().id) setDisplayed(loaded ? { id: item().id, ...loaded } : undefined);
                   }} />
               )}</For>
             </Show>
@@ -404,7 +404,7 @@ export function PublicPreview(props: {
             <div class="preview-inspector-placeholder" aria-hidden="true"><span /><span /><span /><span /></div>
           </Show>}>{(item) => (
             <>
-              <PreviewFacts photo={item()} source={analysisSource()}
+              <PreviewFacts photo={item()} displayed={analysisImage()}
                 analysisVisible={Boolean(video() ? still() : original() || still())}
                 mediaError={mediaError()} />
               <Show when={zoom() && (original() || still())}>
@@ -423,7 +423,7 @@ function PreviewSlide(props: {
   requested: boolean;
   phase: "visible" | "outgoing" | "pending" | "initial";
   onReady: (item: PublicImage, frame: HTMLDivElement, aspect?: string) => void;
-  onDisplayed: (source?: string, original?: string) => void;
+  onDisplayed: (loaded?: DisplayedImage) => void;
   onMediaError: (value: boolean) => void;
 }) {
   const [ready, setReady] = createSignal(false);
@@ -433,7 +433,7 @@ function PreviewSlide(props: {
   const [liveError, setLiveError] = createSignal(false);
   const [videoElement, setVideoElement] = createSignal<HTMLVideoElement>();
   const [measuredAspect, setMeasuredAspect] = createSignal<string>();
-  const [displayed, setDisplayed] = createSignal<{ source: string; original?: string }>();
+  const [displayed, setDisplayed] = createSignal<DisplayedImage>();
   let frame!: HTMLDivElement;
   const video = () => photoVideo(props.photo);
   const still = () => photoStill(props.photo);
@@ -448,6 +448,11 @@ function PreviewSlide(props: {
 
   function imageReady(image: HTMLImageElement) {
     mediaReady(image.naturalWidth, image.naturalHeight);
+  }
+
+  function displayImage(loaded: DisplayedImage) {
+    setDisplayed(loaded);
+    imageReady(loaded.image);
   }
 
   function fail() {
@@ -477,7 +482,7 @@ function PreviewSlide(props: {
     ([requested, canReveal, ratio, failed, loaded]) => {
       if (!requested) { stopLive(); return; }
       props.onMediaError(failed);
-      props.onDisplayed(loaded?.source, loaded?.original);
+      props.onDisplayed(loaded);
       if (canReveal) props.onReady(props.photo, frame, ratio);
     });
 
@@ -488,12 +493,10 @@ function PreviewSlide(props: {
       <Show when={!video() || still()}>
         <Show when={original()} keyed fallback={
           <BlurhashImage class="preview-media" src={still()} blurhash={props.photo.blurhash} alt={photoTitle(props.photo)}
-            fit="contain" loading="eager" fadeIn={false} onLoad={(source, image) => { setDisplayed({ source }); imageReady(image); }} onError={fail} />
+            fit="contain" loading="eager" fadeIn={false} onLoad={(source, image) => displayImage({ source, image })} onError={fail} />
         }>
           {(source) => <PreviewOriginal source={source} fallback={still()} blurhash={props.photo.blurhash} alt={photoTitle(props.photo)}
-            onPreviewLoad={imageReady}
-            onLoad={(loaded, isOriginal, image) => { setDisplayed({ source: loaded, original: isOriginal ? source : undefined }); imageReady(image); }}
-            onError={fail} />}
+            onPreviewLoad={imageReady} onReady={displayImage} onError={fail} />}
         </Show>
       </Show>
       <Show when={(!still() || (props.requested && playLive())) && video()} keyed>
@@ -526,7 +529,7 @@ function PreviewSlide(props: {
   );
 }
 
-function PreviewFacts(props: { photo: PublicImage; source: string | null; analysisVisible: boolean; mediaError: boolean }) {
+function PreviewFacts(props: { photo: PublicImage; displayed?: DisplayedImage; analysisVisible: boolean; mediaError: boolean }) {
   const exif = (key: string) => exifField(props.photo, key);
   const camera = [exif("make"), exif("model")].filter(Boolean).join(" ");
   const cameraModel = exif("model");
@@ -547,7 +550,7 @@ function PreviewFacts(props: { photo: PublicImage; source: string | null; analys
       <FactGroup title="基本信息" rows={groups().basic} />
       <FactGroup title="拍摄参数" rows={groups().capture} compact />
       <Show when={props.analysisVisible}>
-        <PreviewAnalysis source={props.source} mediaError={props.mediaError} />
+        <PreviewAnalysis displayed={props.displayed} mediaError={props.mediaError} />
       </Show>
       <Show when={camera || lens}>
         <section>
