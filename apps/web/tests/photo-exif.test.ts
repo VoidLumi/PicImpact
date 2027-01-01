@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { createApp } from "../src/server/app";
 import { readImageExif } from "../src/photo-client";
+import { uploadConfirmation } from "../src/server/processing/service";
 import { createUploadProcessing, memoryUploadStorage, MemoryPicImpactStore, testPhotoUpload } from "./helpers";
 
 /**
@@ -42,6 +43,19 @@ function buildGpsJpeg(latRef: "N" | "S", lonRef: "E" | "W"): ArrayBuffer {
   return jpeg.buffer.slice(jpeg.byteOffset, jpeg.byteOffset + jpeg.byteLength);
 }
 
+/**
+ * 在 JPEG 的 SOI 之后插入 XMP APP1 段，经纬度写法与 Lightroom / Bridge 导出的文件一致。
+ */
+function withXmpGps(jpeg: ArrayBuffer, lat: string, lon: string): ArrayBuffer {
+  const xmp = new TextEncoder().encode(
+    `http://ns.adobe.com/xap/1.0/\0<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">` +
+      `<rdf:Description rdf:about="" xmlns:exif="http://ns.adobe.com/exif/1.0/" exif:GPSLatitude="${lat}" exif:GPSLongitude="${lon}"/></rdf:RDF></x:xmpmeta>`,
+  );
+  const length = xmp.length + 2;
+  const source = new Uint8Array(jpeg);
+  return Uint8Array.from([...source.subarray(0, 2), 0xff, 0xe1, length >> 8, length & 0xff, ...xmp, ...source.subarray(2)]).buffer;
+}
+
 describe("readImageExif GPS 经纬度", () => {
   it("N/E 半球返回正值", async () => {
     const { gpsLat, gpsLon, exif } = await readImageExif(buildGpsJpeg("N", "E"));
@@ -62,6 +76,21 @@ describe("readImageExif GPS 经纬度", () => {
     const { gpsLat, gpsLon } = await readImageExif(jpeg);
     expect(gpsLat).toBe("");
     expect(gpsLon).toBe("");
+  });
+
+  it.each([
+    ["仅有 XMP", Uint8Array.of(0xff, 0xd8, 0xff, 0xd9).buffer, "33,51.9S", "118,45.5W", "-33.865", "-118.75833333333334"],
+    ["EXIF 与 XMP 并存", buildGpsJpeg("N", "W"), "33,51.9N", "118,45.5W", "33.865", "-118.75833333333334"],
+  ])("XMP 经纬度的半球后缀转为符号，可通过入库校验（%s）", async (_, jpeg, lat, lon, expectedLat, expectedLon) => {
+    const { gpsLat, gpsLon } = await readImageExif(withXmpGps(jpeg, lat, lon));
+    expect([gpsLat, gpsLon]).toEqual([expectedLat, expectedLon]);
+    const metadata = { width: 4, height: 4, lat: gpsLat, lon: gpsLon };
+    expect(uploadConfirmation.safeParse({ album: "/uploads", metadata }).success).toBe(true);
+  });
+
+  it("XMP 经纬度无法识别时返回空字符串", async () => {
+    const { gpsLat, gpsLon } = await readImageExif(withXmpGps(Uint8Array.of(0xff, 0xd8, 0xff, 0xd9).buffer, "unknown", ""));
+    expect([gpsLat, gpsLon]).toEqual(["", ""]);
   });
 
   it("解析 → 上传 → 入库全链路保存经纬度", async () => {

@@ -79,17 +79,21 @@ export async function readImageExif(file: ArrayBuffer | Buffer) {
 
 /**
  * 按 GPS 半球标记（N/S/E/W）应用符号；无标记时默认为正（北纬/东经）。
+ * XMP 里的经纬度自带半球后缀（如 Lightroom 写入的 "53.359465N"），且会覆盖同名 EXIF 值，需先拆出后缀。
  */
 function signedGps(value: string, ref: unknown): string {
-  if (!value || value === "NaN" || value === "Infinity") return "";
+  const suffix = /[NSEW]$/.exec(value)?.[0];
+  const degrees = suffix ? value.slice(0, -1) : value;
+  if (!degrees || !Number.isFinite(Number(degrees))) return "";
   const raw = (ref as { value?: unknown } | undefined)?.value;
   const hemisphere =
-    typeof raw === "string"
+    suffix ??
+    (typeof raw === "string"
       ? raw.trim().charAt(0)
       : Array.isArray(raw)
         ? String(raw[0]).trim().charAt(0)
-        : "";
-  return hemisphere === "S" || hemisphere === "W" ? `-${value}` : value;
+        : "");
+  return hemisphere === "S" || hemisphere === "W" ? `-${degrees}` : degrees;
 }
 
 function drawPreview(bitmap: ImageBitmap, maxWidth: number, maxHeight: number) {
